@@ -17,9 +17,14 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
-.big button{min-height:138px;border:0;border-radius:20px;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;color:#231a35}
-.big b{font-size:20px;line-height:1.2}.big span{font-size:14px}
-.big .morning{background:#ffcf5c}.big .now{background:#8fd3ee}.big .sex{background:#ff9685}.big .night{background:#4a3391;color:#fff}
+.big button{border:0;border-radius:20px;padding:12px 16px;display:flex;align-items:center;gap:10px;color:#231a35;font-size:18px}
+.big small{margin-left:auto;font-size:14px}.ic{font-size:26px;line-height:1}
+.big .morning{grid-column:1/-1;min-height:56px;background:#ffcf5c}
+.big .sex,.big .now{min-height:220px;flex-direction:column;justify-content:center;font-size:20px}
+.big .sex{background:#ff9685}.big .now{background:#8fd3ee}
+.big .sex .ic{font-size:84px}.big .now .ic{font-size:72px;font-weight:300}
+.big .night{grid-column:1/-1;min-height:88px;background:#4a3391;color:#fff}.big .night .ic{font-size:34px}
+.em{display:block;font-size:32px;line-height:1.2}[hidden]{display:none!important}
 .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
 fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts.s button{flex:1;padding:8px 0}
@@ -31,10 +36,16 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px
 nav button{flex:1;max-width:170px;border:0}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .entry{width:100%;text-align:left;margin-bottom:8px;overflow-wrap:anywhere}.entry small{display:block;color:var(--soft);font-size:14px}
-.bar{display:grid;grid-template-columns:7.5em 1fr 3.4em;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.bar{display:grid;grid-template-columns:7.5em 1fr 4em;gap:8px;align-items:center;font-size:14px;margin-top:8px}
 .bar i{display:block;height:16px;border-radius:5px;background:var(--acc)}
 .map{display:grid;grid-template-columns:4em repeat(28,1fr);gap:2px;font-size:13px;align-items:center}
 .map i{height:22px;border-radius:3px;background:var(--line)}
+.wheel{position:relative;display:flex;justify-content:center;background:var(--card);border-radius:16px;overflow:hidden}
+.wheel::before{content:'';position:absolute;left:10px;right:10px;top:80px;height:40px;border-radius:10px;background:var(--line);opacity:.6}
+.wheel>div{position:relative;width:120px;height:200px;padding:80px 0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 42%,#000 58%,transparent);mask:linear-gradient(transparent,#000 42%,#000 58%,transparent)}
+.wheel>div::-webkit-scrollbar{display:none}
+.wheel span{display:block;height:40px;line-height:40px;text-align:center;font-size:21px;scroll-snap-align:center;cursor:pointer;font-variant-numeric:tabular-nums}
+.wheel.off{opacity:.35}.skip{margin-top:8px;font-size:15px}
 .stack{display:grid;gap:10px}#msg{position:fixed;left:16px;right:16px;bottom:96px;text-align:center;pointer-events:none}
 #msg span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:inline-block}
 </style></head><body>
@@ -45,34 +56,47 @@ nav button{flex:1;max-width:170px;border:0}
 <script>{
 // ---------- WHAT YOU TRACK: edit this list to add or remove questions ----------
 const PARTNER={k:'partner',q:'How is she feeling?',t:'one',o:['Fine','A bit off','Sick']};
-const ORAL='Oral (from her)';
+const ORAL='Oral (received)';
 const FORMS={
- morning:{name:'Woke up',sub:'Sleep and energy',f:[
-  {k:'hours',q:'Hours slept (from your ring)',t:'one',o:[4,5,6,7,8,9,10]},
-  {k:'sleep',q:'Sleep quality',t:'scale',a:'Awful',b:'Great'},
-  {k:'energy',q:'Energy',t:'scale',a:'Drained',b:'Wired'},
+ morning:{name:'Woke up',icon:'☀️',f:[
+  {k:'hours',q:'Time slept',t:'wheel',start:7},
+  {k:'asleep',q:'Falling asleep was',t:'face',o:[[3,'🙂','Easy'],[2,'😐','OK'],[1,'😩','Hard']]},
+  {k:'rested',q:'How rested do you feel?',t:'face',o:[[3,'🙂','Rested'],[2,'😐','OK'],[1,'🥱','Tired']]},
+  {k:'bed',q:'Slept',t:'one',o:['With her','Alone']},
   {k:'erection',q:'Morning erection',t:'one',o:['Yes','No']}]},
- now:{name:'Something came up',sub:'A feeling or symptom',f:[
+ now:{name:'Log event',icon:'+',f:[
   {k:'me',q:'Me',t:'many',o:['Great','Tired','Stressed','Low','Horny','Headache','Stomach','Sore','Sick']},
   PARTNER,
   {k:'symptoms',q:'Her symptoms, if any',t:'many',o:['Nausea','Sore throat','Stomach','Headache','Fever','Tired']},
   {k:'note',q:'Note',t:'text'}]},
- sex:{name:'After sex',sub:'What and how it went',f:[
-  {k:'what',q:'What happened',t:'many',o:['Sex',ORAL,'Oral (to her)','Solo']},
+ sex:{name:'Sex',icon:'🌶️',f:[
+  {k:'what',q:'What happened',t:'many',o:['Sex',ORAL,'Oral (given)','Solo']},
+  {k:'protection',q:'Protection',t:'one',o:['Condom','Raw'],need:'Sex'},
+  {k:'withdrew',q:'Pulled out',t:'one',o:['Yes','No'],need:'Sex'},
+  {k:'finish',q:'Did you finish?',t:'one',o:['Yes','No']},
   {k:'good',q:'How was it',t:'scale',a:'Meh',b:'Amazing'},
-  {k:'issue',q:'Anything off',t:'many',o:['Erection','Too fast','Could not finish','Pain']},
+  {k:'issue',q:'Anything off',t:'many',o:['Erection','Too fast','Pain']},
   {k:'note',q:'Note',t:'text'}]},
- night:{name:'Before bed',sub:'Wrap up the day',f:[
+ night:{name:'Before bed',icon:'🌙',f:[
   {k:'mood',q:'Mood today',t:'scale',a:'Low',b:'Great'},
+  {k:'energy',q:'Energy today',t:'scale',a:'Drained',b:'Wired'},
   {k:'stress',q:'Stress',t:'scale',a:'Calm',b:'Maxed'},
   {k:'libido',q:'Sex drive',t:'scale',a:'None',b:'High'},
   {k:'did',q:'Today I had',t:'many',o:['Workout','Alcohol']},
   PARTNER]}};
+// questions from older versions, still shown in History
+const OLD={morning:[{k:'sleep',q:'Sleep quality',t:'scale'},{k:'energy',q:'Energy',t:'scale'}]};
 // -------------------------------------------------------------------------------
 const KEY='daily-log-v1',H=36e5,$=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const RENAME={'Oral (from her)':ORAL,'Oral (to her)':'Oral (given)'};
+function upgrade(e){if(e.type!=='sex')return e;const v=e.v;
+ if(v.what)v.what=v.what.map(x=>RENAME[x]||x);
+ if(v.issue?.includes('Could not finish')){v.finish??='No';v.issue=v.issue.filter(x=>x!=='Could not finish');if(!v.issue.length)delete v.issue}
+ return e}
+const vals=f=>f.t==='scale'?[1,2,3,4,5]:f.t==='face'?f.o.map(x=>x[0]):f.o;
 let db={entries:[],backup:0},view='home',form=null,armed=false,broken=false;
-try{const r=localStorage.getItem(KEY);if(r)db=JSON.parse(r)}catch(e){broken=true}
+try{const r=localStorage.getItem(KEY);if(r){db=JSON.parse(r);db.entries.forEach(upgrade)}}catch(e){broken=true}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}};
 const say=t=>{$('#msg').innerHTML='<span>'+esc(t)+'</span>';clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',2800)};
 const p2=n=>String(n).padStart(2,'0');
@@ -86,8 +110,10 @@ const when=ts=>new Date(ts).toLocaleString([], {weekday:'short',month:'short',da
 function open(type,e){
  if(!e&&daily(type))e=twin(type,Date.now());
  form=e?{type,id:e.id,ts:e.ts,set:true,v:structuredClone(e.v)}:{type,id:null,ts:Date.now(),set:false,v:{}};
+ for(const f of FORMS[type].f)if(f.t==='wheel'){if(!e)form.v[f.k]=f.start;const x=form.v[f.k]??f.start;form.w=[Math.floor(x),Math.round(x%1*4)]}
  view='form';armed=false;draw();scrollTo(0,0)}
 function commit(){
+ for(const f of FORMS[form.type].f)if(f.need&&!form.v.what?.includes(f.need))delete form.v[f.k];
  if(!Object.keys(form.v).length)return say('Pick at least one thing first');
  const ts=form.set?form.ts:Date.now(),old=daily(form.type)?twin(form.type,ts,form.id):null;
  const e={id:form.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:form.type,ts,v:{...(old?.v||{}),...form.v}};
@@ -96,17 +122,30 @@ function commit(){
  if(!save()){db.entries=prev;return say('Could not save on this device')}
  view='home';draw();scrollTo(0,0);say('Saved')}
 
+const hm=x=>{const m=Math.round(x*60);return Math.floor(m/60)+'h '+p2(m%60)+'m'};
+const wheelKey=()=>FORMS[form.type].f.find(f=>f.t==='wheel').k;
+function wheelOff(){const off=form.v[wheelKey()]==null;$('.wheel').classList.toggle('off',off);$('.skip').setAttribute('aria-pressed',off)}
+const needs=()=>document.querySelectorAll('[data-need]').forEach(x=>x.hidden=!form.v.what?.includes(x.dataset.need));
+function setupWheel(){
+ document.querySelectorAll('.wheel>div').forEach((el,c)=>{
+  el.scrollTop=form.w[c]*40;
+  el.onscroll=()=>{const n=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollTop/40)));
+   if(n===form.w[c])return;form.w[c]=n;form.v[wheelKey()]=form.w[0]+form.w[1]/4;wheelOff()};
+  el.onclick=ev=>{const j=[...el.children].indexOf(ev.target);if(j>=0)el.scrollTo({top:j*40,behavior:'smooth'})}});
+ wheelOff()}
 const field=(f,i)=>{const v=form.v[f.k];
+ if(f.t==='wheel')return `<fieldset><legend>${f.q}</legend><div class="wheel"><div tabindex="0" role="group" aria-label="Hours">${[...Array(15)].map((_,h)=>`<span>${h} h</span>`).join('')}</div><div tabindex="0" role="group" aria-label="Minutes">${[0,15,30,45].map(m=>`<span>${p2(m)} min</span>`).join('')}</div></div><button class="skip" data-do="skip">Don't know</button></fieldset>`;
  if(f.t==='text')return `<fieldset><legend><label for="t${i}">${f.q}</label></legend><textarea id="t${i}" data-text="${f.k}" rows="2" placeholder="Optional">${esc(v||'')}</textarea></fieldset>`;
- const o=f.t==='scale'?[1,2,3,4,5]:f.o,num=typeof o[0]==='number';
- return `<fieldset><legend>${f.q}</legend><div class="opts ${num?'s':''}">${o.map((x,j)=>`<button data-f="${i}" data-o="${j}" aria-pressed="${f.t==='many'?!!v?.includes(x):v===x}">${x}</button>`).join('')}</div>${f.a?`<div class="ends"><span>${f.a}</span><span>${f.b}</span></div>`:''}</fieldset>`};
+ const lab=j=>f.t==='face'?`<span class="em">${f.o[j][1]}</span>${f.o[j][2]}`:o[j];
+ const o=vals(f),num=typeof o[0]==='number';
+ return `<fieldset${f.need?` data-need="${f.need}"`:''}><legend>${f.q}</legend><div class="opts ${num?'s':''}">${o.map((x,j)=>`<button data-f="${i}" data-o="${j}" aria-pressed="${f.t==='many'?!!v?.includes(x):v===x}">${lab(j)}</button>`).join('')}</div>${f.a?`<div class="ends"><span>${f.a}</span><span>${f.b}</span></div>`:''}</fieldset>`};
 const local=ts=>{const d=new Date(ts);return dstr(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
 
 // ---------- trends ----------
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,MIN=5;
 function compare(title,A,a,B,b,max,unit){
  if(a.length<MIN||b.length<MIN)return `<div class="card"><b>${title}</b><p class="soft" style="margin:6px 0 0">Needs ${MIN} of each. So far: ${A.toLowerCase()} ${a.length}, ${B.toLowerCase()} ${b.length}.</p></div>`;
- const row=(n,l)=>{const m=avg(l);return `<div class="bar"><span>${n} (${l.length})</span><span><i style="width:${Math.max(2,m/max*100)}%"></i></span><b>${unit==='%'?Math.round(m*100)+'%':m.toFixed(1)}</b></div>`};
+ const row=(n,l)=>{const m=avg(l);return `<div class="bar"><span>${n} (${l.length})</span><span><i style="width:${Math.min(100,Math.max(2,m/max*100))}%"></i></span><b>${unit==='%'?Math.round(m*100)+'%':unit==='h'?hm(m):m.toFixed(1)}</b></div>`};
  return `<div class="card"><b>${title}</b>${row(A,a)}${row(B,b)}</div>`}
 function trends(){
  const E=db.entries,D={},sex=E.filter(e=>e.type==='sex');
@@ -117,40 +156,52 @@ function trends(){
  // the evening before counts from noon until the wake-up entry
  const eve=e=>{const d=before(e);d.setHours(12,0,0,0);return d.getTime()};
  const nights=mornings.filter(e=>eve(e)>=start-12*H);
- const had=e=>sex.some(s=>s.ts>=eve(e)&&s.ts<e.ts);
  const split=(L,test,val)=>{const y=[],n=[];for(const x of L){const t=test(x),v=val(x);if(t==null||v==null)continue;(t?y:n).push(v)}return[y,n]};
  const days=Object.values(D);
- let c;const out=[];
- c=split(nights,had,e=>e.v.sleep);out.push(compare('Sleep quality, 1 to 5','After sex',c[0],'No sex',c[1],5));
- c=split(nights,had,e=>e.v.hours);out.push(compare('Hours slept','After sex',c[0],'No sex',c[1],10));
- c=split(days.filter(d=>d.p),d=>sex.some(s=>s.v.what?.includes(ORAL)&&s.ts<=d.p.ts&&d.p.ts-s.ts<=48*H),d=>d.p.s>0?1:0);
- out.push(compare('How often she feels off or sick','48h after oral',c[0],'Other days',c[1],1,'%'));
- const slept=d=>d.morning?.v.hours==null?null:d.morning.v.hours>=7;
- c=split(days,slept,d=>d.morning?.v.energy);out.push(compare('Energy, 1 to 5','7h+ sleep',c[0],'Under 7h',c[1],5));
- c=split(days,slept,d=>d.night?.v.libido);out.push(compare('Sex drive, 1 to 5','7h+ sleep',c[0],'Under 7h',c[1],5));
- const nt=x=>d=>d?.night?!!d.night.v.did?.includes(x):null;
- c=split(days,nt('Workout'),d=>d.night?.v.mood);out.push(compare('Mood, 1 to 5','Workout day',c[0],'Rest day',c[1],5));
- c=split(mornings,e=>nt('Alcohol')(D[dstr(before(e))]),e=>e.v.sleep);out.push(compare('Sleep quality after drinking','Alcohol',c[0],'No alcohol',c[1],5));
+ const solo=x=>x.v.what?.length===1&&x.v.what[0]==='Solo';
+ // true = sex with her that evening, null = solo only (left out), false = nothing
+ const had=e=>{const l=sex.filter(s=>s.ts>=eve(e)&&s.ts<e.ts);return l.some(s=>!solo(s))?true:l.length?null:false};
+ const out=[],put=(title,A,B,list,test,val,max,unit)=>{const c=split(list,test,val);out.push(compare(title,A,c[0],B,c[1],max,unit))},head=t=>out.push(`<h2>${t}</h2>`);
+ const slept=d=>d.morning?.v.hours==null?null:d.morning.v.hours>=7,nt=x=>d=>d?.night?!!d.night.v.did?.includes(x):null;
+ const bed=e=>e?.v.bed?e.v.bed==='With her':null,m=k=>e=>e.v[k],n=k=>d=>d.night?.v[k];
+ head('Sleeping with her or alone');
+ put('Time slept','With her','Alone',mornings,bed,m('hours'),10,'h');
+ put('Rested, 1 to 3','With her','Alone',mornings,bed,m('rested'),3);
+ put('Mood that day, 1 to 5','With her','Alone',days,d=>bed(d.morning),n('mood'),5);
+ head('Sex and sleep');
+ put('Time slept','After sex','No sex',nights,had,m('hours'),10,'h');
+ put('Falling asleep, 1 hard to 3 easy','After sex','No sex',nights,had,m('asleep'),3);
+ put('Rested, 1 to 3','After sex','No sex',nights,had,m('rested'),3);
+ head('What sleep does to your day');
+ put('Mood, 1 to 5','7h+ sleep','Under 7h',days,slept,n('mood'),5);
+ put('Energy, 1 to 5','7h+ sleep','Under 7h',days,slept,n('energy'),5);
+ put('Sex drive, 1 to 5','7h+ sleep','Under 7h',days,slept,n('libido'),5);
+ put('How often you work out','7h+ sleep','Under 7h',days,slept,d=>{const w=nt('Workout')(d);return w==null?null:+w},1,'%');
+ head('Everything else');
+ put('How often she feels off or sick','48h after oral','Other days',days.filter(d=>d.p),d=>sex.some(s=>s.v.what?.includes(ORAL)&&s.ts<=d.p.ts&&d.p.ts-s.ts<=48*H),d=>d.p.s>0?1:0,1,'%');
+ put('Mood, 1 to 5','Workout day','Rest day',days,nt('Workout'),n('mood'),5);
+ put('Rested after drinking, 1 to 3','Alcohol','No alcohol',mornings,e=>nt('Alcohol')(D[dstr(before(e))]),m('rested'),3);
  const last=[...Array(28)].map((_,i)=>{const d=new Date();d.setHours(12);d.setDate(d.getDate()-27+i);return D[dstr(d)]||{}});
  const line=(n,g,col)=>`<span>${n}</span>`+last.map(d=>{const v=g(d);return `<i ${v?`style="background:color-mix(in srgb,${col} ${v*20}%,var(--line))"`:''}></i>`}).join('');
  return `<h1>Trends</h1><p class="soft">Last 28 days, today on the right. Stronger color means higher.</p>
- <div class="card"><div class="map">${line('Sleep',d=>d.morning?.v.sleep,'#6f9fe8')}${line('Energy',d=>d.morning?.v.energy,'#f0b429')}${line('Mood',d=>d.night?.v.mood,'#8a6cf0')}${line('Stress',d=>d.night?.v.stress,'#d9534f')}${line('Sex',d=>d.sex?5:0,'#ff7a66')}</div></div>
- <h2>What goes with what</h2>${out.join('')}
+ <div class="card"><div class="map">${line('Rested',d=>(d.morning?.v.rested||0)*5/3,'#6f9fe8')}${line('Energy',d=>d.night?.v.energy,'#f0b429')}${line('Mood',d=>d.night?.v.mood,'#8a6cf0')}${line('Stress',d=>d.night?.v.stress,'#d9534f')}${line('Sex',d=>d.sex?5:0,'#ff7a66')}</div></div>
+ ${out.join('')}
  <p class="soft">These show things happening together, not one causing the other. Small counts swing a lot, so give it a couple of months.</p>`}
 
-const summary=e=>FORMS[e.type].f.filter(f=>e.v[f.k]!=null&&e.v[f.k]!=='').map(f=>f.t==='text'?esc(e.v[f.k]):`${({partner:'Her',hours:'Hours',erection:'Morning erection',good:'Rating',did:'Had',issue:'Issue',what:'What',me:'Me',symptoms:'Her symptoms'})[f.k]||f.q}: ${esc([].concat(e.v[f.k]).join(', '))}`).join(' · ');
+const summary=e=>[...FORMS[e.type].f,...(OLD[e.type]||[])].filter(f=>e.v[f.k]!=null&&e.v[f.k]!=='').map(f=>f.t==='text'?esc(e.v[f.k]):`${({partner:'Her',hours:'Slept',bed:'Bed',rested:'Feeling',asleep:'Falling asleep',finish:'Finished',erection:'Morning erection',good:'Rating',did:'Had',issue:'Issue',what:'What',me:'Me',symptoms:'Her symptoms'})[f.k]||f.q}: ${f.t==='wheel'?hm(e.v[f.k]):f.t==='face'?f.o.find(o=>o[0]===e.v[f.k])?.[2]:esc([].concat(e.v[f.k]).join(', '))}`).join(' · ');
 function draw(){
  for(const n of['home','trends','history'])$('#n-'+n).setAttribute('aria-pressed',view===n);
  if(view==='home'){
   const old=db.entries.length>9&&Date.now()-(db.backup||0)>14*24*H;
   app.innerHTML=`<h1>Daily log</h1><p class="soft">${new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}. Tap one, skip anything you like.</p>
   ${broken?'<div class="card">This browser is blocking storage, so entries will not be kept.</div>':''}
-  <div class="big">${Object.entries(FORMS).map(([k,f])=>`<button class="${k}" data-open="${k}"><b>${f.name}</b><span>${daily(k)&&twin(k,Date.now())?'Done, tap to edit':f.sub}</span></button>`).join('')}</div>
+  <div class="big">${['morning','sex','now','night'].map(k=>{const f=FORMS[k],done=daily(k)&&twin(k,Date.now());return `<button class="${k}" data-open="${k}" aria-label="${f.name}"><span class="ic" aria-hidden="true">${f.icon}</span>${k==='sex'?'':`<b>${f.name}</b>`}${done?'<small>Done, tap to edit</small>':''}</button>`}).join('')}</div>
   ${old?'<div class="card" style="margin-top:16px"><p>Time for a backup. It takes a few seconds.</p><button data-do="backup">Back up now</button></div>':''}`}
  if(view==='form'){const F=FORMS[form.type];
   app.innerHTML=`<div class="row" style="margin-bottom:18px"><h1>${F.name}</h1><button data-do="cancel">Cancel</button></div>${F.f.map(field).join('')}
   <fieldset><legend><label for="ts">When</label></legend><input type="datetime-local" id="ts" value="${local(form.ts)}"></fieldset>
-  <button class="go" data-do="save">Save</button>${form.id?`<button data-do="delete" style="width:100%;margin-top:10px">Delete entry</button>`:''}`}
+  <button class="go" data-do="save">Save</button>${form.id?`<button data-do="delete" style="width:100%;margin-top:10px">Delete entry</button>`:''}`;
+  if($('.wheel'))setupWheel();needs()}
  if(view==='trends')app.innerHTML=trends();
  if(view==='history')app.innerHTML=`<h1>History</h1><p class="soft">${db.entries.length} entries, saved only on this phone.</p>
   <div class="stack"><button data-do="backup">Save a backup</button><button data-do="restore">Restore from a backup</button></div><h2>Entries</h2>
@@ -165,17 +216,19 @@ $('#file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
  const prev=db.entries;
  try{const d=JSON.parse(await f.text()),m=new Map(prev.map(e=>[e.id,e]));
   if(!Array.isArray(d.entries))throw 0;
-  for(const e of d.entries)if(FORMS[e.type]&&Number.isFinite(e.ts)&&e.id&&e.v&&!m.has(e.id)&&!(daily(e.type)&&twin(e.type,e.ts)))m.set(e.id,e);
+  for(const e of d.entries)if(FORMS[e.type]&&Number.isFinite(e.ts)&&e.id&&e.v&&!m.has(e.id)&&!(daily(e.type)&&twin(e.type,e.ts)))m.set(e.id,upgrade(e));
   db.entries=[...m.values()].sort((a,b)=>a.ts-b.ts);if(!save())throw 0;draw();say('Backup restored')}
  catch(e){db.entries=prev;say('That file did not work')}ev.target.value=''};
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const s=b.dataset;
  if(b.id.startsWith('n-')){view=b.id.slice(2);draw();scrollTo(0,0)}
  else if(s.open)open(s.open);
  else if(s.id){const e=db.entries.find(x=>x.id===s.id);open(e.type,e)}
- else if(s.f){const f=FORMS[form.type].f[s.f],x=(f.t==='scale'?[1,2,3,4,5]:f.o)[s.o],v=form.v[f.k];
+ else if(s.f){const f=FORMS[form.type].f[s.f],x=vals(f)[s.o],v=form.v[f.k];
   if(f.t==='many'){const l=v?.includes(x)?v.filter(y=>y!==x):[...(v||[]),x];l.length?form.v[f.k]=l:delete form.v[f.k]}
   else if(v===x)delete form.v[f.k];else form.v[f.k]=x;
-  for(const q of document.querySelectorAll(`[data-f="${s.f}"]`)){const y=(f.t==='scale'?[1,2,3,4,5]:f.o)[q.dataset.o],c=form.v[f.k];q.setAttribute('aria-pressed',f.t==='many'?!!c?.includes(y):c===y)}}
+  for(const q of document.querySelectorAll(`[data-f="${s.f}"]`)){const y=vals(f)[q.dataset.o],c=form.v[f.k];q.setAttribute('aria-pressed',f.t==='many'?!!c?.includes(y):c===y)}
+  needs()}
+ else if(s.do==='skip'){const k=wheelKey();if(form.v[k]==null)form.v[k]=form.w[0]+form.w[1]/4;else delete form.v[k];wheelOff()}
  else if(s.do==='save')commit();
  else if(s.do==='cancel'){view='home';draw()}
  else if(s.do==='backup')backup();
