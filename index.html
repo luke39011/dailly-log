@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Daily log</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daily log">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1eff6,#17121f);--card:light-dark(#fff,#241c30);--ink:light-dark(#231a35,#f1ecf8);--soft:light-dark(#655c75,#b5abc4);--line:light-dark(#d9d3e3,#3d3250);--acc:light-dark(#4a3391,#b8a3ff);--on:light-dark(#fff,#1b1328)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:auto;padding:28px 16px 110px}
+h1{font-size:32px;line-height:1.1;margin:0 0 4px}h2{font-size:20px;margin:30px 0 10px}p{margin:0 0 12px}
+.soft{color:var(--soft);font-size:15px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.big button{min-height:138px;border:0;border-radius:20px;text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;color:#231a35}
+.big b{font-size:20px;line-height:1.2}.big span{font-size:14px}
+.big .morning{background:#ffcf5c}.big .now{background:#8fd3ee}.big .sex{background:#ff9685}.big .night{background:#4a3391;color:#fff}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:600;padding:0;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts.s button{flex:1;padding:8px 0}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:4px}
+[aria-pressed=true],.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.go{width:100%;font-weight:600;min-height:52px}
+textarea,input[type=datetime-local]{width:100%;font-size:16px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;gap:6px;padding:8px 12px 24px}
+nav button{flex:1;max-width:170px;border:0}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.entry{width:100%;text-align:left;margin-bottom:8px;overflow-wrap:anywhere}.entry small{display:block;color:var(--soft);font-size:14px}
+.bar{display:grid;grid-template-columns:7.5em 1fr 3.4em;gap:8px;align-items:center;font-size:14px;margin-top:8px}
+.bar i{display:block;height:16px;border-radius:5px;background:var(--acc)}
+.map{display:grid;grid-template-columns:4em repeat(28,1fr);gap:2px;font-size:13px;align-items:center}
+.map i{height:22px;border-radius:3px;background:var(--line)}
+.stack{display:grid;gap:10px}#msg{position:fixed;left:16px;right:16px;bottom:96px;text-align:center;pointer-events:none}
+#msg span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:inline-block}
+</style></head><body>
+<main id="app"></main>
+<div id="msg" role="status"></div>
+<nav><button id="n-home">Log</button><button id="n-trends">Trends</button><button id="n-history">History</button></nav>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>{
+// ---------- WHAT YOU TRACK: edit this list to add or remove questions ----------
+const PARTNER={k:'partner',q:'How is she feeling?',t:'one',o:['Fine','A bit off','Sick']};
+const ORAL='Oral (from her)';
+const FORMS={
+ morning:{name:'Woke up',sub:'Sleep and energy',f:[
+  {k:'hours',q:'Hours slept (from your ring)',t:'one',o:[4,5,6,7,8,9,10]},
+  {k:'sleep',q:'Sleep quality',t:'scale',a:'Awful',b:'Great'},
+  {k:'energy',q:'Energy',t:'scale',a:'Drained',b:'Wired'},
+  {k:'erection',q:'Morning erection',t:'one',o:['Yes','No']}]},
+ now:{name:'Something came up',sub:'A feeling or symptom',f:[
+  {k:'me',q:'Me',t:'many',o:['Great','Tired','Stressed','Low','Horny','Headache','Stomach','Sore','Sick']},
+  PARTNER,
+  {k:'symptoms',q:'Her symptoms, if any',t:'many',o:['Nausea','Sore throat','Stomach','Headache','Fever','Tired']},
+  {k:'note',q:'Note',t:'text'}]},
+ sex:{name:'After sex',sub:'What and how it went',f:[
+  {k:'what',q:'What happened',t:'many',o:['Sex',ORAL,'Oral (to her)','Solo']},
+  {k:'good',q:'How was it',t:'scale',a:'Meh',b:'Amazing'},
+  {k:'issue',q:'Anything off',t:'many',o:['Erection','Too fast','Could not finish','Pain']},
+  {k:'note',q:'Note',t:'text'}]},
+ night:{name:'Before bed',sub:'Wrap up the day',f:[
+  {k:'mood',q:'Mood today',t:'scale',a:'Low',b:'Great'},
+  {k:'stress',q:'Stress',t:'scale',a:'Calm',b:'Maxed'},
+  {k:'libido',q:'Sex drive',t:'scale',a:'None',b:'High'},
+  {k:'did',q:'Today I had',t:'many',o:['Workout','Alcohol']},
+  PARTNER]}};
+// -------------------------------------------------------------------------------
+const KEY='daily-log-v1',H=36e5,$=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let db={entries:[],backup:0},view='home',form=null,armed=false,broken=false;
+try{const r=localStorage.getItem(KEY);if(r)db=JSON.parse(r)}catch(e){broken=true}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}};
+const say=t=>{$('#msg').innerHTML='<span>'+esc(t)+'</span>';clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',2800)};
+const p2=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+// before 4am still counts as the previous day for bedtime check-ins
+const dayOf=(type,ts)=>{const d=new Date(ts);if(type!=='morning'&&d.getHours()<4)d.setDate(d.getDate()-1);return dstr(d)};
+const daily=t=>t==='morning'||t==='night';
+const twin=(t,ts,id)=>db.entries.find(e=>e.type===t&&e.id!==id&&dayOf(t,e.ts)===dayOf(t,ts));
+const when=ts=>new Date(ts).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+
+function open(type,e){
+ if(!e&&daily(type))e=twin(type,Date.now());
+ form=e?{type,id:e.id,ts:e.ts,set:true,v:structuredClone(e.v)}:{type,id:null,ts:Date.now(),set:false,v:{}};
+ view='form';armed=false;draw();scrollTo(0,0)}
+function commit(){
+ if(!Object.keys(form.v).length)return say('Pick at least one thing first');
+ const ts=form.set?form.ts:Date.now(),old=daily(form.type)?twin(form.type,ts,form.id):null;
+ const e={id:form.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:form.type,ts,v:{...(old?.v||{}),...form.v}};
+ const prev=db.entries;
+ db.entries=prev.filter(x=>x.id!==e.id&&x!==old).concat(e).sort((a,b)=>a.ts-b.ts);
+ if(!save()){db.entries=prev;return say('Could not save on this device')}
+ view='home';draw();scrollTo(0,0);say('Saved')}
+
+const field=(f,i)=>{const v=form.v[f.k];
+ if(f.t==='text')return `<fieldset><legend><label for="t${i}">${f.q}</label></legend><textarea id="t${i}" data-text="${f.k}" rows="2" placeholder="Optional">${esc(v||'')}</textarea></fieldset>`;
+ const o=f.t==='scale'?[1,2,3,4,5]:f.o,num=typeof o[0]==='number';
+ return `<fieldset><legend>${f.q}</legend><div class="opts ${num?'s':''}">${o.map((x,j)=>`<button data-f="${i}" data-o="${j}" aria-pressed="${f.t==='many'?!!v?.includes(x):v===x}">${x}</button>`).join('')}</div>${f.a?`<div class="ends"><span>${f.a}</span><span>${f.b}</span></div>`:''}</fieldset>`};
+const local=ts=>{const d=new Date(ts);return dstr(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+
+// ---------- trends ----------
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,MIN=5;
+function compare(title,A,a,B,b,max,unit){
+ if(a.length<MIN||b.length<MIN)return `<div class="card"><b>${title}</b><p class="soft" style="margin:6px 0 0">Needs ${MIN} of each. So far: ${A.toLowerCase()} ${a.length}, ${B.toLowerCase()} ${b.length}.</p></div>`;
+ const row=(n,l)=>{const m=avg(l);return `<div class="bar"><span>${n} (${l.length})</span><span><i style="width:${Math.max(2,m/max*100)}%"></i></span><b>${unit==='%'?Math.round(m*100)+'%':m.toFixed(1)}</b></div>`};
+ return `<div class="card"><b>${title}</b>${row(A,a)}${row(B,b)}</div>`}
+function trends(){
+ const E=db.entries,D={},sex=E.filter(e=>e.type==='sex');
+ for(const e of E){const d=D[dayOf(e.type,e.ts)]??={};if(daily(e.type))d[e.type]=e;if(e.type==='sex')d.sex=true;
+  const s=PARTNER.o.indexOf(e.v.partner);if(s>=0&&(!d.p||s>d.p.s))d.p={s,ts:e.ts}}
+ const start=E[0]?.ts||0,mornings=E.filter(e=>e.type==='morning');
+ const before=e=>{const d=new Date(e.ts);d.setDate(d.getDate()-1);return d};
+ // the evening before counts from noon until the wake-up entry
+ const eve=e=>{const d=before(e);d.setHours(12,0,0,0);return d.getTime()};
+ const nights=mornings.filter(e=>eve(e)>=start-12*H);
+ const had=e=>sex.some(s=>s.ts>=eve(e)&&s.ts<e.ts);
+ const split=(L,test,val)=>{const y=[],n=[];for(const x of L){const t=test(x),v=val(x);if(t==null||v==null)continue;(t?y:n).push(v)}return[y,n]};
+ const days=Object.values(D);
+ let c;const out=[];
+ c=split(nights,had,e=>e.v.sleep);out.push(compare('Sleep quality, 1 to 5','After sex',c[0],'No sex',c[1],5));
+ c=split(nights,had,e=>e.v.hours);out.push(compare('Hours slept','After sex',c[0],'No sex',c[1],10));
+ c=split(days.filter(d=>d.p),d=>sex.some(s=>s.v.what?.includes(ORAL)&&s.ts<=d.p.ts&&d.p.ts-s.ts<=48*H),d=>d.p.s>0?1:0);
+ out.push(compare('How often she feels off or sick','48h after oral',c[0],'Other days',c[1],1,'%'));
+ const slept=d=>d.morning?.v.hours==null?null:d.morning.v.hours>=7;
+ c=split(days,slept,d=>d.morning?.v.energy);out.push(compare('Energy, 1 to 5','7h+ sleep',c[0],'Under 7h',c[1],5));
+ c=split(days,slept,d=>d.night?.v.libido);out.push(compare('Sex drive, 1 to 5','7h+ sleep',c[0],'Under 7h',c[1],5));
+ const nt=x=>d=>d?.night?!!d.night.v.did?.includes(x):null;
+ c=split(days,nt('Workout'),d=>d.night?.v.mood);out.push(compare('Mood, 1 to 5','Workout day',c[0],'Rest day',c[1],5));
+ c=split(mornings,e=>nt('Alcohol')(D[dstr(before(e))]),e=>e.v.sleep);out.push(compare('Sleep quality after drinking','Alcohol',c[0],'No alcohol',c[1],5));
+ const last=[...Array(28)].map((_,i)=>{const d=new Date();d.setHours(12);d.setDate(d.getDate()-27+i);return D[dstr(d)]||{}});
+ const line=(n,g,col)=>`<span>${n}</span>`+last.map(d=>{const v=g(d);return `<i ${v?`style="background:color-mix(in srgb,${col} ${v*20}%,var(--line))"`:''}></i>`}).join('');
+ return `<h1>Trends</h1><p class="soft">Last 28 days, today on the right. Stronger color means higher.</p>
+ <div class="card"><div class="map">${line('Sleep',d=>d.morning?.v.sleep,'#6f9fe8')}${line('Energy',d=>d.morning?.v.energy,'#f0b429')}${line('Mood',d=>d.night?.v.mood,'#8a6cf0')}${line('Stress',d=>d.night?.v.stress,'#d9534f')}${line('Sex',d=>d.sex?5:0,'#ff7a66')}</div></div>
+ <h2>What goes with what</h2>${out.join('')}
+ <p class="soft">These show things happening together, not one causing the other. Small counts swing a lot, so give it a couple of months.</p>`}
+
+const summary=e=>FORMS[e.type].f.filter(f=>e.v[f.k]!=null&&e.v[f.k]!=='').map(f=>f.t==='text'?esc(e.v[f.k]):`${({partner:'Her',hours:'Hours',erection:'Morning erection',good:'Rating',did:'Had',issue:'Issue',what:'What',me:'Me',symptoms:'Her symptoms'})[f.k]||f.q}: ${esc([].concat(e.v[f.k]).join(', '))}`).join(' · ');
+function draw(){
+ for(const n of['home','trends','history'])$('#n-'+n).setAttribute('aria-pressed',view===n);
+ if(view==='home'){
+  const old=db.entries.length>9&&Date.now()-(db.backup||0)>14*24*H;
+  app.innerHTML=`<h1>Daily log</h1><p class="soft">${new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}. Tap one, skip anything you like.</p>
+  ${broken?'<div class="card">This browser is blocking storage, so entries will not be kept.</div>':''}
+  <div class="big">${Object.entries(FORMS).map(([k,f])=>`<button class="${k}" data-open="${k}"><b>${f.name}</b><span>${daily(k)&&twin(k,Date.now())?'Done, tap to edit':f.sub}</span></button>`).join('')}</div>
+  ${old?'<div class="card" style="margin-top:16px"><p>Time for a backup. It takes a few seconds.</p><button data-do="backup">Back up now</button></div>':''}`}
+ if(view==='form'){const F=FORMS[form.type];
+  app.innerHTML=`<div class="row" style="margin-bottom:18px"><h1>${F.name}</h1><button data-do="cancel">Cancel</button></div>${F.f.map(field).join('')}
+  <fieldset><legend><label for="ts">When</label></legend><input type="datetime-local" id="ts" value="${local(form.ts)}"></fieldset>
+  <button class="go" data-do="save">Save</button>${form.id?`<button data-do="delete" style="width:100%;margin-top:10px">Delete entry</button>`:''}`}
+ if(view==='trends')app.innerHTML=trends();
+ if(view==='history')app.innerHTML=`<h1>History</h1><p class="soft">${db.entries.length} entries, saved only on this phone.</p>
+  <div class="stack"><button data-do="backup">Save a backup</button><button data-do="restore">Restore from a backup</button></div><h2>Entries</h2>
+  ${db.entries.slice().reverse().slice(0,200).map(e=>`<button class="entry" data-id="${esc(e.id)}"><b>${FORMS[e.type].name}</b> <small>${when(e.ts)}</small><small>${summary(e)}</small></button>`).join('')||'<p>Nothing yet. Your first entry will show up here.</p>'}`}
+
+async function backup(){
+ const f=new File([JSON.stringify(db)],'daily-log-'+dstr(new Date())+'.json',{type:'application/json'});
+ try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+  db.backup=Date.now();save();draw();say('Backup made')}catch(e){say('Backup not saved')}}
+$('#file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;
+ const prev=db.entries;
+ try{const d=JSON.parse(await f.text()),m=new Map(prev.map(e=>[e.id,e]));
+  if(!Array.isArray(d.entries))throw 0;
+  for(const e of d.entries)if(FORMS[e.type]&&Number.isFinite(e.ts)&&e.id&&e.v&&!m.has(e.id)&&!(daily(e.type)&&twin(e.type,e.ts)))m.set(e.id,e);
+  db.entries=[...m.values()].sort((a,b)=>a.ts-b.ts);if(!save())throw 0;draw();say('Backup restored')}
+ catch(e){db.entries=prev;say('That file did not work')}ev.target.value=''};
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const s=b.dataset;
+ if(b.id.startsWith('n-')){view=b.id.slice(2);draw();scrollTo(0,0)}
+ else if(s.open)open(s.open);
+ else if(s.id){const e=db.entries.find(x=>x.id===s.id);open(e.type,e)}
+ else if(s.f){const f=FORMS[form.type].f[s.f],x=(f.t==='scale'?[1,2,3,4,5]:f.o)[s.o],v=form.v[f.k];
+  if(f.t==='many'){const l=v?.includes(x)?v.filter(y=>y!==x):[...(v||[]),x];l.length?form.v[f.k]=l:delete form.v[f.k]}
+  else if(v===x)delete form.v[f.k];else form.v[f.k]=x;
+  for(const q of document.querySelectorAll(`[data-f="${s.f}"]`)){const y=(f.t==='scale'?[1,2,3,4,5]:f.o)[q.dataset.o],c=form.v[f.k];q.setAttribute('aria-pressed',f.t==='many'?!!c?.includes(y):c===y)}}
+ else if(s.do==='save')commit();
+ else if(s.do==='cancel'){view='home';draw()}
+ else if(s.do==='backup')backup();
+ else if(s.do==='restore')$('#file').click();
+ else if(s.do==='delete'){if(!armed){armed=true;b.textContent='Tap again to delete for good'}
+  else{db.entries=db.entries.filter(e=>e.id!==form.id);save();view='history';draw();say('Deleted')}}});
+document.addEventListener('input',ev=>{const t=ev.target;
+ if(t.dataset.text){t.value.trim()?form.v[t.dataset.text]=t.value:delete form.v[t.dataset.text]}
+ if(t.id==='ts'&&t.value){form.ts=new Date(t.value).getTime();form.set=true}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home')draw()});
+navigator.storage?.persist?.();
+draw();
+}</script></body></html>
