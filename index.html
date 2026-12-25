@@ -24,7 +24,7 @@ button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:va
 .big .sex{background:#ff9685}.big .now{background:#8fd3ee}
 .big .sex .ic{font-size:84px}.big .now .ic{font-size:72px;font-weight:300}
 .big .night{grid-column:1/-1;min-height:88px;background:#4a3391;color:#fff}.big .night .ic{font-size:34px}
-.em{display:block;font-size:32px;line-height:1.2}[hidden]{display:none!important}
+.big1{font-size:40px!important;height:52px;display:grid!important;place-items:center}.em{display:block;font-size:32px;line-height:1.2}[hidden]{display:none!important}
 .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
 fieldset{border:0;padding:0;margin:0 0 22px}legend{font-weight:600;padding:0;margin-bottom:8px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts.s button{flex:1;padding:8px 0}
@@ -48,6 +48,14 @@ nav button{flex:1;max-width:170px;border:0}
 .wheel.off{opacity:.35}.skip{margin-top:8px;font-size:15px}
 .stack{display:grid;gap:10px}#msg{position:fixed;left:16px;right:16px;bottom:96px;text-align:center;pointer-events:none}
 #msg span{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:inline-block}
+.phew{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+.phew *{position:absolute;transform:translate(-50%,-50%)}
+.phew b{font-size:110px;line-height:1;left:50%;top:42%;text-align:center;animation:pop 1.7s ease-out both}
+.phew b small{position:static;display:block;transform:none;font-size:34px;margin-top:10px;color:var(--ink);background:var(--card);border-radius:16px;padding:8px 18px}
+.phew i{font-style:normal;font-size:30px;animation:puff 1.4s ease-out both}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}32%,72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(.9)}}
+@keyframes puff{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.3) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.phew i{display:none}.phew b{animation:none}}
 </style></head><body>
 <main id="app"></main>
 <div id="msg" role="status"></div>
@@ -56,23 +64,28 @@ nav button{flex:1;max-width:170px;border:0}
 <script>{
 // ---------- WHAT YOU TRACK: edit this list to add or remove questions ----------
 const PARTNER={k:'partner',q:'How is she feeling?',t:'one',o:['Fine','A bit off','Sick']};
-const ORAL='Oral (received)';
+const ORAL='Got head';
+const banana=(p,tip,stem)=>`<svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke-linecap="round" aria-hidden="true"><path d="${stem}" stroke="#7a5a1e" stroke-width="7"/><path d="${p}" stroke="#a87a10" stroke-width="18"/><path d="${p}" stroke="#ffd84a" stroke-width="14"/><path d="${p}" stroke="#fff0a8" stroke-width="3" transform="translate(-3 -1)"/><path d="${tip}" stroke="#6b4a1a" stroke-width="6"/></svg>`;
+const UP=banana('M31 49C25 38 26 25 34 14','M36.500 7L37 6','M33 56L34 60');
+const DOWN=banana('M17 50C15 20 42 12 47 38','M48.500 46L49 48','M17 57L17 60');
 const FORMS={
  morning:{name:'Woke up',icon:'☀️',f:[
   {k:'hours',q:'Time slept',t:'wheel',start:7},
-  {k:'asleep',q:'Falling asleep was',t:'face',o:[[3,'🙂','Easy'],[2,'😐','OK'],[1,'😩','Hard']]},
-  {k:'rested',q:'How rested do you feel?',t:'face',o:[[3,'🙂','Rested'],[2,'😐','OK'],[1,'🥱','Tired']]},
-  {k:'bed',q:'Slept',t:'one',o:['With her','Alone']},
-  {k:'erection',q:'Morning erection',t:'one',o:['Yes','No']}]},
+  {k:'rested',q:'I Feel...',t:'face',o:[[3,'😄','Rested'],[2,'🙂','OK'],[1,'🥱','Tired']]},
+  {k:'sick',q:'Feel sick?',t:'one',o:['Yes','No'],need:['rested',1]},
+  {k:'mysym',q:'Symptoms',t:'many',o:['Headache','Sore/dry throat','Stuffy nose','Runny nose','Chest feels heavy/full','Dry cough','Coughing up gunk (phlegm)','Fever/chills','Body aches','Nausea'],need:['sick','Yes']},
+  {k:'asleep',q:'Falling asleep was...',t:'face',o:[[3,'😄','Easy'],[2,'🙂','OK'],[1,'😩','Hard']]},
+  {k:'bed',q:'Slept',t:'icon',o:[['Alone','🧍'],['With her','👫']]},
+  {k:'erection',q:'Morning erection',t:'icon',o:[['Yes',UP],['No',DOWN]]}]},
  now:{name:'Log event',icon:'+',f:[
   {k:'me',q:'Me',t:'many',o:['Great','Tired','Stressed','Low','Horny','Headache','Stomach','Sore','Sick']},
   PARTNER,
   {k:'symptoms',q:'Her symptoms, if any',t:'many',o:['Nausea','Sore throat','Stomach','Headache','Fever','Tired']},
   {k:'note',q:'Note',t:'text'}]},
  sex:{name:'Sex',icon:'🌶️',f:[
-  {k:'what',q:'What happened',t:'many',o:['Sex',ORAL,'Oral (given)','Solo']},
-  {k:'protection',q:'Protection',t:'one',o:['Condom','Raw'],need:'Sex'},
-  {k:'withdrew',q:'Pulled out',t:'one',o:['Yes','No'],need:'Sex'},
+  {k:'what',q:'Event',t:'many',o:['Sex',ORAL,'Ate her','Solo']},
+  {k:'protection',q:'Protection',t:'one',o:['Condom','Raw'],need:['what','Sex']},
+  {k:'withdrew',q:'Pulled out',t:'one',o:['Yes','No'],need:['protection','Raw']},
   {k:'finish',q:'Did you finish?',t:'one',o:['Yes','No']},
   {k:'good',q:'How was it',t:'scale',a:'Meh',b:'Amazing'},
   {k:'issue',q:'Anything off',t:'many',o:['Erection','Too fast','Pain']},
@@ -89,12 +102,16 @@ const OLD={morning:[{k:'sleep',q:'Sleep quality',t:'scale'},{k:'energy',q:'Energ
 // -------------------------------------------------------------------------------
 const KEY='daily-log-v1',H=36e5,$=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const RENAME={'Oral (from her)':ORAL,'Oral (to her)':'Oral (given)'};
-function upgrade(e){if(e.type!=='sex')return e;const v=e.v;
+const RENAME={'Oral (from her)':ORAL,'Oral (received)':ORAL,'Oral (to her)':'Ate her','Oral (given)':'Ate her'};
+const RESYM={'Sore throat':'Sore/dry throat','Dry throat':'Sore/dry throat','Congestion':'Stuffy nose','Phlegm':'Coughing up gunk (phlegm)','Fever or chills':'Fever/chills'};
+function upgrade(e){if(e.v.mysym)e.v.mysym=[...new Set(e.v.mysym.map(x=>RESYM[x]||x))];
+ if(e.type!=='sex')return e;const v=e.v;
  if(v.what)v.what=v.what.map(x=>RENAME[x]||x);
  if(v.issue?.includes('Could not finish')){v.finish??='No';v.issue=v.issue.filter(x=>x!=='Could not finish');if(!v.issue.length)delete v.issue}
  return e}
-const vals=f=>f.t==='scale'?[1,2,3,4,5]:f.t==='face'?f.o.map(x=>x[0]):f.o;
+const vals=f=>f.t==='scale'?[1,2,3,4,5]:f.t==='face'||f.t==='icon'?f.o.map(x=>x[0]):f.o;
+// a question with need:[question,answer] only shows once that answer is picked
+const met=f=>!f.need||([].concat(form.v[f.need[0]]??[]).includes(f.need[1])&&met(FORMS[form.type].f.find(x=>x.k===f.need[0])));
 let db={entries:[],backup:0},view='home',form=null,armed=false,broken=false;
 try{const r=localStorage.getItem(KEY);if(r){db=JSON.parse(r);db.entries.forEach(upgrade)}}catch(e){broken=true}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){return false}};
@@ -113,7 +130,7 @@ function open(type,e){
  for(const f of FORMS[type].f)if(f.t==='wheel'){if(!e)form.v[f.k]=f.start;const x=form.v[f.k]??f.start;form.w=[Math.floor(x),Math.round(x%1*4)]}
  view='form';armed=false;draw();scrollTo(0,0)}
 function commit(){
- for(const f of FORMS[form.type].f)if(f.need&&!form.v.what?.includes(f.need))delete form.v[f.k];
+ for(const f of FORMS[form.type].f)if(!met(f))delete form.v[f.k];
  if(!Object.keys(form.v).length)return say('Pick at least one thing first');
  const ts=form.set?form.ts:Date.now(),old=daily(form.type)?twin(form.type,ts,form.id):null;
  const e={id:form.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:form.type,ts,v:{...(old?.v||{}),...form.v}};
@@ -125,7 +142,13 @@ function commit(){
 const hm=x=>{const m=Math.round(x*60);return Math.floor(m/60)+'h '+p2(m%60)+'m'};
 const wheelKey=()=>FORMS[form.type].f.find(f=>f.t==='wheel').k;
 function wheelOff(){const off=form.v[wheelKey()]==null;$('.wheel').classList.toggle('off',off);$('.skip').setAttribute('aria-pressed',off)}
-const needs=()=>document.querySelectorAll('[data-need]').forEach(x=>x.hidden=!form.v.what?.includes(x.dataset.need));
+function phew(at){
+ document.querySelector('.phew')?.remove();
+ const r=at.getBoundingClientRect(),d=document.createElement('div');d.className='phew';d.setAttribute('aria-hidden','true');
+ d.innerHTML='<b>😮‍💨<small>Phew!</small></b>'+[...Array(14)].map((_,i)=>{const a=i/14*6.283,l=110+i%3*50;
+  return `<i style="left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;--x:${Math.round(Math.cos(a)*l)}px;--y:${Math.round(Math.sin(a)*l)}px;--r:${i%2?40:-40}deg">${['💨','🎉','✨','💪'][i%4]}</i>`}).join('');
+ document.body.append(d);setTimeout(()=>d.remove(),1700)}
+const needs=()=>document.querySelectorAll('[data-need]').forEach(x=>x.hidden=!met(FORMS[form.type].f[x.dataset.need]));
 function setupWheel(){
  document.querySelectorAll('.wheel>div').forEach((el,c)=>{
   el.scrollTop=form.w[c]*40;
@@ -136,9 +159,9 @@ function setupWheel(){
 const field=(f,i)=>{const v=form.v[f.k];
  if(f.t==='wheel')return `<fieldset><legend>${f.q}</legend><div class="wheel"><div tabindex="0" role="group" aria-label="Hours">${[...Array(15)].map((_,h)=>`<span>${h} h</span>`).join('')}</div><div tabindex="0" role="group" aria-label="Minutes">${[0,15,30,45].map(m=>`<span>${p2(m)} min</span>`).join('')}</div></div><button class="skip" data-do="skip">Don't know</button></fieldset>`;
  if(f.t==='text')return `<fieldset><legend><label for="t${i}">${f.q}</label></legend><textarea id="t${i}" data-text="${f.k}" rows="2" placeholder="Optional">${esc(v||'')}</textarea></fieldset>`;
- const lab=j=>f.t==='face'?`<span class="em">${f.o[j][1]}</span>${f.o[j][2]}`:o[j];
+ const lab=j=>f.t==='face'?`<span class="em">${f.o[j][1]}</span>${f.o[j][2]}`:f.t==='icon'?`<span class="em big1">${f.o[j][1]}</span>`:o[j];
  const o=vals(f),num=typeof o[0]==='number';
- return `<fieldset${f.need?` data-need="${f.need}"`:''}><legend>${f.q}</legend><div class="opts ${num?'s':''}">${o.map((x,j)=>`<button data-f="${i}" data-o="${j}" aria-pressed="${f.t==='many'?!!v?.includes(x):v===x}">${lab(j)}</button>`).join('')}</div>${f.a?`<div class="ends"><span>${f.a}</span><span>${f.b}</span></div>`:''}</fieldset>`};
+ return `<fieldset${f.need?` data-need="${i}"`:''}><legend>${f.q}</legend><div class="opts ${num||f.t==='icon'?'s':''}">${o.map((x,j)=>`<button data-f="${i}" data-o="${j}" ${f.t==='icon'?`aria-label="${x}"`:''} aria-pressed="${f.t==='many'?!!v?.includes(x):v===x}">${lab(j)}</button>`).join('')}</div>${f.a?`<div class="ends"><span>${f.a}</span><span>${f.b}</span></div>`:''}</fieldset>`};
 const local=ts=>{const d=new Date(ts);return dstr(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
 
 // ---------- trends ----------
@@ -188,7 +211,7 @@ function trends(){
  ${out.join('')}
  <p class="soft">These show things happening together, not one causing the other. Small counts swing a lot, so give it a couple of months.</p>`}
 
-const summary=e=>[...FORMS[e.type].f,...(OLD[e.type]||[])].filter(f=>e.v[f.k]!=null&&e.v[f.k]!=='').map(f=>f.t==='text'?esc(e.v[f.k]):`${({partner:'Her',hours:'Slept',bed:'Bed',rested:'Feeling',asleep:'Falling asleep',finish:'Finished',erection:'Morning erection',good:'Rating',did:'Had',issue:'Issue',what:'What',me:'Me',symptoms:'Her symptoms'})[f.k]||f.q}: ${f.t==='wheel'?hm(e.v[f.k]):f.t==='face'?f.o.find(o=>o[0]===e.v[f.k])?.[2]:esc([].concat(e.v[f.k]).join(', '))}`).join(' · ');
+const summary=e=>[...FORMS[e.type].f,...(OLD[e.type]||[])].filter(f=>e.v[f.k]!=null&&e.v[f.k]!=='').map(f=>f.t==='text'?esc(e.v[f.k]):`${({partner:'Her',hours:'Slept',bed:'Bed',rested:'Feeling',asleep:'Falling asleep',sick:'Sick',mysym:'My symptoms',finish:'Finished',erection:'Morning erection',good:'Rating',did:'Had',issue:'Issue',what:'What',me:'Me',symptoms:'Her symptoms'})[f.k]||f.q}: ${f.t==='wheel'?hm(e.v[f.k]):f.t==='face'?f.o.find(o=>o[0]===e.v[f.k])?.[2]:esc([].concat(e.v[f.k]).join(', '))}`).join(' · ');
 function draw(){
  for(const n of['home','trends','history'])$('#n-'+n).setAttribute('aria-pressed',view===n);
  if(view==='home'){
@@ -227,7 +250,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   if(f.t==='many'){const l=v?.includes(x)?v.filter(y=>y!==x):[...(v||[]),x];l.length?form.v[f.k]=l:delete form.v[f.k]}
   else if(v===x)delete form.v[f.k];else form.v[f.k]=x;
   for(const q of document.querySelectorAll(`[data-f="${s.f}"]`)){const y=vals(f)[q.dataset.o],c=form.v[f.k];q.setAttribute('aria-pressed',f.t==='many'?!!c?.includes(y):c===y)}
-  needs()}
+  needs();if(f.k==='sick'&&form.v.sick==='No')phew(b)}
  else if(s.do==='skip'){const k=wheelKey();if(form.v[k]==null)form.v[k]=form.w[0]+form.w[1]/4;else delete form.v[k];wheelOff()}
  else if(s.do==='save')commit();
  else if(s.do==='cancel'){view='home';draw()}
